@@ -204,39 +204,119 @@ INNER JOIN Stores S ON O.store_id=s.store_id
 inner join Order_items OI on OI.order_id=o.order_id
 group by c.state 
 
--- Find the Storewise with maximum stock
-select Sum(quantity) as MaxQuantity , store_name from Stores S 
-inner join  Stocks St on S.store_id=st.store_id
-inner join Orders I on S.store_id=I.store_id
-group by store_name order by MaxQuantity desc
+-- Find the Storewise maximum stock of Product
+select Sum(quantity) as MaxQuantity , product_name from Products P  
+inner join  Stocks St on P.product_id=st.product_id
+--left join Stores S on S.store_id=st.store_id
+group by product_name order by MaxQuantity desc
+
+-- Find the Storewise maximum stock of Product : 'Electra Townie Original 7D - 2017'
+select Sum(quantity) as MaxQuantity , product_name,store_name from Products P  
+inner join  Stocks St on P.product_id=st.product_id
+left join Stores S on S.store_id=st.store_id
+where product_name='Electra Townie Original 7D - 2017'
+group by product_name,store_name order by MaxQuantity desc
+
+--Find the Top 5 Customers who placed the orders maximum
+SELECT top 5 c.customer_id, c.first_name, c.last_name,state,city ,COUNT(o.order_id) AS order_count
+FROM customers c
+JOIN orders o ON c.customer_id = o.customer_id
+GROUP BY c.customer_id, c.first_name, c.last_name,state,city 
+ORDER BY order_count DESC
+
+--Find the Customer who placed the orders maximum whoes Customer Name ='Charolette'
+SELECT top 5 c.customer_id, c.first_name, c.last_name,state,city ,order_date
+FROM customers c
+JOIN orders o ON c.customer_id = o.customer_id
+where c.first_name='Charolette'
+GROUP BY c.customer_id, c.first_name, c.last_name,state,city ,order_date
+
+
 
 -- Find the Storewise with maximum stock amonge all stores
 select Sum(quantity) as MaxQuantity from Stores S 
 inner join  Stocks St on S.store_id=st.store_id
 inner join Orders I on S.store_id=I.store_id
 
+
+--Find the Products with less then 10 quantities as a stock in store.
+  select p.product_id,product_name,p.list_price,s.quantity from Products P 
+  inner join  Stocks S on s.product_id=p.product_id
+  where p.product_id  in (
+  select product_id 
+  from Stocks st
+  where st.product_id=p.product_id 
+  and st.quantity<=10 )
+  
 -- Customers who ordered more than or equal to 3 times
   SELECT * FROM orders o 
   where customer_id 
   in  (select customer_id from Orders group by customer_id having count(customer_id)>=3 )
   
 
+ -- Below query to very the record
+  SELECT * FROM orders o 
+  where customer_id =50
   
--- Customers who ordered the most expensive product
-SELECT top 1 customer_id, first_name, last_name,State,City,product_name,list_price
-FROM Customers c, Products P
-WHERE customer_id IN 
+
+
+
+
+
+
+
+
+  -- Customers who ordered the most expensive product
+SELECT top 1 c.customer_id, first_name, last_name,State,City,product_name,oi.list_price,p.product_id
+FROM Customers c 
+inner join  Orders o  on c.customer_id=o.customer_id
+inner join Order_items OI on OI.order_id=o.order_id
+inner join Products P on P.product_id=oi.product_id
+WHERE p.product_id IN 
 (
-    select customer_id 
+    select product_id 
 		from Order_items
 			where product_id in 
-					(select top 1 customer_id 
+					(select top 1 product_id 
 						from Products 
 	                       order by list_price desc)
 )
 
+--below query is to verify the above result
+select top 1 p.list_price ,c.customer_id,p.product_id,p.product_name from Customers c 
+inner join Orders o on c.customer_id=o.customer_id
+inner join Order_items OI on OI.order_id=o.order_id
+inner join  Products p   on p.product_id=oi.product_id
+order by p.list_price desc
 
---Total orders per customer and filter top 5
+
+-- Customers who ordered the most expensive product
+SELECT top 1 c.customer_id, first_name, last_name,State,City,product_name,oi.list_price,p.product_id
+FROM Customers c 
+inner join  Orders o  on c.customer_id=o.customer_id
+inner join Order_items OI on OI.order_id=o.order_id
+inner join Products P on P.product_id=oi.product_id
+WHERE p.product_id IN 
+(
+    select product_id 
+		from Order_items
+			where product_id in 
+					(select top 1 product_id 
+						from Products 
+	                       order by list_price desc)
+)
+
+--below query is to verify the above result
+select top 1 p.list_price ,c.customer_id,p.product_id,p.product_name from Customers c 
+inner join Orders o on c.customer_id=o.customer_id
+inner join Order_items OI on OI.order_id=o.order_id
+inner join  Products p   on p.product_id=oi.product_id
+order by p.list_price desc
+
+
+
+
+--Find top 5 customers with total orders per customer  
 With  OrdersCount as 
 (
 select  count(order_id) as TotalOrders,c.customer_id,first_name,last_name, state,city  from Orders O, Customers C
